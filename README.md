@@ -14,31 +14,29 @@
 <!-- omit in toc -->
 ## Searching for contributors
 
-> [!IMPORTANT]
-> ## Zukunft / Nachfolger-Projekt
-> Dieses Projekt hat lange gute Dienste geleistet, aber die Codebasis ist inzwischen in die Jahre gekommen – es ist Zeit für eine grundlegende Modernisierung.
->
-> **Keine Sorge:** `horstoeko/zugferd` wird weiterhin betreut. Ich werde bestmöglich Bugfixes liefern und Pull Requests prüfen, sodass bestehende Anwender sich weiterhin darauf verlassen können.
->
-> Parallel entsteht eine neue, modernere Codebasis. Sie wird einen **Legacy-Support** erhalten, damit die Migration für bestehende Nutzer so reibungslos wie möglich abläuft.
->
-> Ich suche einfach **helfende Hände**, die mich wegen **Zeitmangels** bei der Weiterentwicklung und Pflege unterstützen können – ganz egal ob Code, Tests, Doku, Reviews, Beispiele, Issue-Triage oder einfach Feedback.
->
-> **Kontakt (gern auch unverbindlich):** horstoeko-invoicesuite@erling.com.de
-> Schreib kurz, wobei du unterstützen möchtest und wie viel Zeit du grob hast.
+<!-- omit in toc -->
+## Projektstatus und offizieller Nachfolger
 
 > [!IMPORTANT]
-> ## Future / Successor project
-> This project has served well for a long time, but the codebase is getting old and it’s time for a major modernization.
+> `horstoeko/zugferd` wurde technisch umfassend modernisiert. Die Entwicklungsinfrastruktur, CI- und Release-Workflows, Nightly-Builds, Tests sowie die automatisierten Qualitätsprüfungen mit PHPStan, PHP-CS-Fixer und Rector wurden aktualisiert und vereinheitlicht. Die Bibliothek bleibt für bestehende Projekte verfügbar und wird weiterhin gepflegt.
 >
-> **No worries:** `horstoeko/zugferd` will continue to be maintained. I will keep providing best-effort bugfixes and reviewing PRs so existing users can continue to rely on it.
+> **Diese Modernisierung ändert nichts an der strategischen Ausrichtung: Der offizielle Nachfolger und Schwerpunkt der zukünftigen Weiterentwicklung ist [horstoeko/invoicesuite](https://github.com/horstoeko/invoicesuite). Für neue Projekte wird ausdrücklich InvoiceSuite empfohlen.**
 >
-> In parallel, a new, modern codebase is being built. It will include **legacy support** to make migration as smooth as possible for current users.
+> InvoiceSuite bietet eine moderne, erweiterbare Architektur für verschiedene Formate und Syntaxen elektronischer Rechnungen – darunter ZUGFeRD, Factur-X und XRechnung in CII und UBL. Die enthaltene [Legacy-Kompatibilität](https://github.com/horstoeko/invoicesuite/wiki/Legacy-support) erleichtert die Migration bestehender Anwendungen von `horstoeko/zugferd`.
 >
-> I’m simply looking for **helping hands** because my time is limited — whether it’s code, tests, docs, reviews, examples, issue triage, or just feedback.
+> Bestehende Anwendungen müssen nicht sofort migriert werden. Bei neuen Implementierungen oder größeren Weiterentwicklungen sollte jedoch InvoiceSuite als Grundlage verwendet werden.
+
+<!-- omit in toc -->
+## Project status and official successor
+
+> [!IMPORTANT]
+> `horstoeko/zugferd` has undergone extensive technical modernization. The development infrastructure, CI and release workflows, nightly builds, tests, and automated quality checks using PHPStan, PHP-CS-Fixer, and Rector have been updated and standardized. The library remains available and maintained for existing projects.
 >
-> **Contact (also just for an informal chat):** horstoeko-invoicesuite@erling.com.de
-> Please share what you’d like to help with and roughly how much time you have.
+> **This modernization does not change the strategic direction: The official successor and primary focus of future development is [horstoeko/invoicesuite](https://github.com/horstoeko/invoicesuite). InvoiceSuite is strongly recommended for all new projects.**
+>
+> InvoiceSuite provides a modern, extensible architecture for different electronic invoice formats and syntaxes, including ZUGFeRD, Factur-X, and XRechnung in both CII and UBL. Its [legacy compatibility layer](https://github.com/horstoeko/invoicesuite/wiki/Legacy-support) facilitates the migration of existing applications from `horstoeko/zugferd`.
+>
+> Existing applications do not need to migrate immediately. However, InvoiceSuite should be used as the foundation for new implementations and major future developments.
 
 <!-- omit in toc -->
 ## Table of Contents
@@ -51,6 +49,8 @@
 - [Dependencies](#dependencies)
 - [Resources](#resources)
 - [Guide](#guide)
+- [Community integrations](#community-integrations)
+  - [VAMPIRE PHP: e-invoice validation in pure PHP](#vampire-php-e-invoice-validation-in-pure-php)
 
 ## License
 
@@ -81,6 +81,7 @@ With `horstoeko/zugferd` you can read and write xml files containing electronic 
 * [ZUGFeRD](https://de.wikipedia.org/wiki/ZUGFeRD) (German)
 * [XRechnung](https://de.wikipedia.org/wiki/XRechnung) (German)
 * [Factur-X](http://fnfe-mpe.org/factur-x/factur-x_en) (France)
+* [Awesome e-Invoicing](https://github.com/facturxapi/awesome-einvoicing) (EN 16931 / Factur-X / ZUGFeRD)
 
 ## Related projects
 
@@ -118,3 +119,14 @@ The following parts are documentated in our [Wiki](https://github.com/horstoeko/
 - [Write a pdf file with attached xml file file](https://github.com/horstoeko/zugferd/wiki/Creating-PDF-Documents)
 - [Merge existing PDF and XML](https://github.com/horstoeko/zugferd/wiki/Merging-XML-and-PDF-Documents)
 - [Validation](https://github.com/horstoeko/zugferd/wiki/Validation)
+
+
+## Community integrations
+
+### VAMPIRE PHP: e-invoice validation in pure PHP
+
+Looking for e-invoice validation without Java? [VAMPIRE PHP](https://github.com/invoicePress/vampire-php), an independent community project by invoicePress, validates invoice XML against supported XML schemas and official business rule sets entirely in PHP, without external validation services.
+
+The dedicated [invoicepress/vampire-zugferd](https://github.com/invoicePress/vampire-zugferd) package connects VAMPIRE PHP with `horstoeko/zugferd`. Its `ZugferdVampireValidator` follows the familiar API of `ZugferdKositValidator`, making it easy to add validation to existing invoice workflows.
+
+See the project documentation for installation, supported profiles, and usage examples.
