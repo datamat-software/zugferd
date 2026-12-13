@@ -236,7 +236,6 @@ abstract class ZugferdDocumentPdfBuilderAbstract
      */
     public function getCreatorToolName(): string
     {
-        #$toolName = sprintf('Factur-X PHP library v%s by HorstOeko', ZugferdPackageVersion::getInstalledVersion());
         $toolName = 'bizAPI';
 
         if ('' !== $this->additionalCreatorTool) {

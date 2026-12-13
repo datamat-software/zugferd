@@ -199,7 +199,7 @@ final class PdfBuilderEn16931Test extends TestCase
         $this->assertEquals('Lieferant GmbH : Invoice 471102', $pdfDetails['dc:title']);
         $this->assertEquals('Lieferant GmbH', $pdfDetails['dc:creator']);
         $this->assertEquals('FacturX/ZUGFeRD Invoice 471102 dated 2018-03-05 issued by Lieferant GmbH', $pdfDetails['dc:description']);
-        $this->assertStringContainsString('Factur-X PHP library', (string) $pdfDetails['xmp:creatortool']);
+        $this->assertSame('bizAPI', (string) $pdfDetails['xmp:creatortool']);
         $this->assertStringContainsString('2018-03-05', (string) $pdfDetails['xmp:createdate']);
         $this->assertStringContainsString(date('Y-m-d'), (string) $pdfDetails['xmp:modifydate']);
     }
@@ -209,7 +209,7 @@ final class PdfBuilderEn16931Test extends TestCase
         $pdfBuilder = ZugferdDocumentPdfBuilder::fromPdfFile(self::$document, self::$sourcePdfFilename);
         $pdfBuilder->setAdditionalCreatorTool('Dummy');
 
-        $this->assertStringStartsWith('Dummy / Factur-X PHP library', $pdfBuilder->getCreatorToolName());
+        $this->assertSame('Dummy', $pdfBuilder->getCreatorToolName());
     }
 
     public function testSetAttachmentRelationshipTypeToUnknown(): void
@@ -577,7 +577,7 @@ final class PdfBuilderEn16931Test extends TestCase
         $this->assertEquals('Lieferant GmbH : Invoice 471102', $pdfDetails['dc:title']);
         $this->assertEquals('Lieferant GmbH', $pdfDetails['dc:creator']);
         $this->assertEquals('FacturX/ZUGFeRD Invoice 471102 dated 2018-03-05 issued by Lieferant GmbH', $pdfDetails['dc:description']);
-        $this->assertStringContainsString('Factur-X PHP library', (string) $pdfDetails['xmp:creatortool']);
+        $this->assertSame('bizAPI', (string) $pdfDetails['xmp:creatortool']);
         $this->assertStringContainsString('2000-01-01', (string) $pdfDetails['xmp:createdate']);
         $this->assertStringContainsString('2000-01-01', (string) $pdfDetails['xmp:modifydate']);
     }
@@ -627,7 +627,7 @@ final class PdfBuilderEn16931Test extends TestCase
         $this->assertEquals('Lieferant GmbH : Invoice 471102', $pdfDetails['dc:title']);
         $this->assertEquals('Lieferant GmbH', $pdfDetails['dc:creator']);
         $this->assertEquals('FacturX/ZUGFeRD Invoice 471102 dated 2018-03-05 issued by Lieferant GmbH', $pdfDetails['dc:description']);
-        $this->assertStringContainsString('Factur-X PHP library', (string) $pdfDetails['xmp:creatortool']);
+        $this->assertSame('bizAPI', (string) $pdfDetails['xmp:creatortool']);
         $this->assertStringContainsString('2018-03-05', (string) $pdfDetails['xmp:createdate']);
         $this->assertStringContainsString(date('Y-m-d'), (string) $pdfDetails['xmp:modifydate']);
 
@@ -675,7 +675,7 @@ final class PdfBuilderEn16931Test extends TestCase
         $this->assertEquals('Lieferant GmbH : Invoice 471102', $pdfDetails['dc:title']);
         $this->assertEquals('Lieferant GmbH', $pdfDetails['dc:creator']);
         $this->assertEquals('FacturX/ZUGFeRD Invoice 471102 dated 2018-03-05 issued by Lieferant GmbH', $pdfDetails['dc:description']);
-        $this->assertStringContainsString('Factur-X PHP library', (string) $pdfDetails['xmp:creatortool']);
+        $this->assertSame('bizAPI', (string) $pdfDetails['xmp:creatortool']);
         $this->assertStringContainsString('2018-03-05', (string) $pdfDetails['xmp:createdate']);
         $this->assertStringContainsString(date('Y-m-d'), (string) $pdfDetails['xmp:modifydate']);
 
@@ -724,7 +724,7 @@ final class PdfBuilderEn16931Test extends TestCase
         $this->assertEquals('Lieferant GmbH : Invoice 471102', $pdfDetails['dc:title']);
         $this->assertEquals('Issued by seller with name Lieferant GmbH', $pdfDetails['dc:creator']);
         $this->assertEquals('FacturX/ZUGFeRD Invoice 471102 dated 2018-03-05 issued by Lieferant GmbH', $pdfDetails['dc:description']);
-        $this->assertStringContainsString('Factur-X PHP library', (string) $pdfDetails['xmp:creatortool']);
+        $this->assertSame('bizAPI', (string) $pdfDetails['xmp:creatortool']);
         $this->assertStringContainsString('2018-03-05', (string) $pdfDetails['xmp:createdate']);
         $this->assertStringContainsString(date('Y-m-d'), (string) $pdfDetails['xmp:modifydate']);
 
@@ -774,7 +774,7 @@ final class PdfBuilderEn16931Test extends TestCase
         $this->assertEquals('Lieferant GmbH : Invoice 471102', $pdfDetails['dc:title']);
         $this->assertEquals('Issued by seller with name Lieferant GmbH', $pdfDetails['dc:creator']);
         $this->assertEquals('Invoice-Document, Issued by Lieferant GmbH', $pdfDetails['dc:description']);
-        $this->assertStringContainsString('Factur-X PHP library', (string) $pdfDetails['xmp:creatortool']);
+        $this->assertSame('bizAPI', (string) $pdfDetails['xmp:creatortool']);
         $this->assertStringContainsString('2018-03-05', (string) $pdfDetails['xmp:createdate']);
         $this->assertStringContainsString(date('Y-m-d'), (string) $pdfDetails['xmp:modifydate']);
 
@@ -849,7 +849,7 @@ final class PdfBuilderEn16931Test extends TestCase
         $this->assertEquals('DummyTitle', $pdfDetails['dc:title']);
         $this->assertEquals('DummyAuthor', $pdfDetails['dc:creator']);
         $this->assertEquals('DummySubject', $pdfDetails['dc:description']);
-        $this->assertStringContainsString('Factur-X PHP library', (string) $pdfDetails['xmp:creatortool']);
+        $this->assertSame('bizAPI', (string) $pdfDetails['xmp:creatortool']);
         $this->assertStringContainsString('2018-03-05', (string) $pdfDetails['xmp:createdate']);
         $this->assertStringContainsString(date('Y-m-d'), (string) $pdfDetails['xmp:modifydate']);
 
@@ -914,7 +914,7 @@ final class PdfBuilderEn16931Test extends TestCase
         $this->assertEquals('Lieferant GmbH : Invoice 471102', $pdfDetails['dc:title']);
         $this->assertEquals('Issued by seller with name Lieferant GmbH', $pdfDetails['dc:creator']);
         $this->assertEquals('Invoice-Document, Issued by Lieferant GmbH', $pdfDetails['dc:description']);
-        $this->assertStringContainsString('Factur-X PHP library', (string) $pdfDetails['xmp:creatortool']);
+        $this->assertSame('bizAPI', (string) $pdfDetails['xmp:creatortool']);
         $this->assertStringContainsString('2018-03-05', (string) $pdfDetails['xmp:createdate']);
         $this->assertStringContainsString(date('Y-m-d'), (string) $pdfDetails['xmp:modifydate']);
 
@@ -965,7 +965,7 @@ final class PdfBuilderEn16931Test extends TestCase
         $this->assertEquals('Lieferant GmbH : Invoice 471102', $pdfDetails['dc:title']);
         $this->assertEquals('Issued by seller with name Lieferant GmbH', $pdfDetails['dc:creator']);
         $this->assertEquals('Invoice-Document, Issued by Lieferant GmbH', $pdfDetails['dc:description']);
-        $this->assertStringContainsString('Factur-X PHP library', (string) $pdfDetails['xmp:creatortool']);
+        $this->assertSame('bizAPI', (string) $pdfDetails['xmp:creatortool']);
         $this->assertStringContainsString('2018-03-05', (string) $pdfDetails['xmp:createdate']);
         $this->assertStringContainsString(date('Y-m-d'), (string) $pdfDetails['xmp:modifydate']);
     }
