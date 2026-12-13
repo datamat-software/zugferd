@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace horstoeko\zugferd\tests\testcases;
 
 use DateTime;
+use DOMDocument;
+use DOMXPath;
 use horstoeko\zugferd\codelists\ZugferdPaymentMeans;
 use horstoeko\zugferd\exception\ZugferdFileNotFoundException;
 use horstoeko\zugferd\exception\ZugferdInvalidArgumentException;
@@ -968,5 +970,97 @@ final class PdfBuilderEn16931Test extends TestCase
         $this->assertSame('bizAPI', (string) $pdfDetails['xmp:creatortool']);
         $this->assertStringContainsString('2018-03-05', (string) $pdfDetails['xmp:createdate']);
         $this->assertStringContainsString(date('Y-m-d'), (string) $pdfDetails['xmp:modifydate']);
+    }
+
+    public function testAddXmpExtensionSchema(): void
+    {
+        $pdfBuilder = ZugferdDocumentPdfBuilder::fromPdfFile(self::$document, self::$sourcePdfFilename);
+
+        $this->assertSame($pdfBuilder, $pdfBuilder->addXmpExtensionSchema('First & Schema', 'urn:example:first#', 'exa', [
+            'Foo' => ['value' => 'Ä <1> & "x"', 'description' => 'Description & ü'],
+            'Bar' => ['value' => '', 'description' => 'Empty value'],
+        ]));
+
+        $pdfBuilder->addXmpExtensionSchema('Second Schema', 'urn:example:second#', 'exb', [
+            'Baz' => ['value' => '42', 'description' => 'A number'],
+        ]);
+
+        $xpath = $this->getXmpMetadata($pdfBuilder);
+
+        // All schemas must be described in one single container
+
+        $this->assertSame(1, $xpath->query('//pdfaExtension:schemas')->length);
+        $this->assertSame(3, $xpath->query('//pdfaExtension:schemas/rdf:Bag/rdf:li')->length);
+        $this->assertSame('fx', $xpath->evaluate('string(//pdfaExtension:schemas/rdf:Bag/rdf:li[1]/pdfaSchema:prefix)'));
+
+        $first = '//pdfaExtension:schemas/rdf:Bag/rdf:li[2][@rdf:parseType="Resource"]';
+
+        $this->assertSame('First & Schema', $xpath->evaluate('string(' . $first . '/pdfaSchema:schema)'));
+        $this->assertSame('urn:example:first#', $xpath->evaluate('string(' . $first . '/pdfaSchema:namespaceURI)'));
+        $this->assertSame('exa', $xpath->evaluate('string(' . $first . '/pdfaSchema:prefix)'));
+
+        $properties = $first . '/pdfaSchema:property/rdf:Seq/rdf:li[@rdf:parseType="Resource"]';
+
+        $this->assertSame(2, $xpath->query($properties)->length);
+        $this->assertSame('Foo', $xpath->evaluate('string(' . $properties . '[1]/pdfaProperty:name)'));
+        $this->assertSame('Text', $xpath->evaluate('string(' . $properties . '[1]/pdfaProperty:valueType)'));
+        $this->assertSame('external', $xpath->evaluate('string(' . $properties . '[1]/pdfaProperty:category)'));
+        $this->assertSame('Description & ü', $xpath->evaluate('string(' . $properties . '[1]/pdfaProperty:description)'));
+        $this->assertSame('Bar', $xpath->evaluate('string(' . $properties . '[2]/pdfaProperty:name)'));
+
+        $second = '//pdfaExtension:schemas/rdf:Bag/rdf:li[3]';
+
+        $this->assertSame('exb', $xpath->evaluate('string(' . $second . '/pdfaSchema:prefix)'));
+        $this->assertSame('Baz', $xpath->evaluate('string(' . $second . '/pdfaSchema:property/rdf:Seq/rdf:li/pdfaProperty:name)'));
+
+        // The values are written in one description node per schema
+
+        $xpath->registerNamespace('exa', 'urn:example:first#');
+        $xpath->registerNamespace('exb', 'urn:example:second#');
+
+        $this->assertSame(8, $xpath->query('//rdf:RDF/rdf:Description[@rdf:about=""]')->length);
+        $this->assertSame('Ä <1> & "x"', $xpath->evaluate('string(//rdf:RDF/rdf:Description[7]/exa:Foo)'));
+        $this->assertSame(1, $xpath->query('//rdf:RDF/rdf:Description[7]/exa:Bar')->length);
+        $this->assertSame('', $xpath->evaluate('string(//rdf:RDF/rdf:Description[7]/exa:Bar)'));
+        $this->assertSame('42', $xpath->evaluate('string(//rdf:RDF/rdf:Description[8]/exb:Baz)'));
+    }
+
+    public function testAddXmpExtensionSchemaWithoutSchemaOrProperties(): void
+    {
+        $pdfBuilder = ZugferdDocumentPdfBuilder::fromPdfFile(self::$document, self::$sourcePdfFilename);
+        $pdfBuilderEmpty = ZugferdDocumentPdfBuilder::fromPdfFile(self::$document, self::$sourcePdfFilename);
+        $pdfBuilderEmpty->addXmpExtensionSchema('Empty Schema', 'urn:example:empty#', 'exc', []);
+
+        foreach ([$pdfBuilder, $pdfBuilderEmpty] as $builder) {
+            $xpath = $this->getXmpMetadata($builder);
+
+            $this->assertSame(1, $xpath->query('//pdfaExtension:schemas/rdf:Bag/rdf:li')->length);
+            $this->assertSame(6, $xpath->query('//rdf:RDF/rdf:Description')->length);
+        }
+    }
+
+    /**
+     * Generates the document and returns its XMP metadata
+     *
+     * @param  ZugferdDocumentPdfBuilder $pdfBuilder
+     * @return DOMXPath
+     */
+    private function getXmpMetadata(ZugferdDocumentPdfBuilder $pdfBuilder): DOMXPath
+    {
+        $pdfContent = $pdfBuilder->generateDocument()->downloadString();
+
+        $this->assertSame(1, preg_match('/<x:xmpmeta.*<\/x:xmpmeta>/s', $pdfContent, $matches));
+
+        $domDocument = new DOMDocument();
+
+        $this->assertTrue($domDocument->loadXML($matches[0]));
+
+        $xpath = new DOMXPath($domDocument);
+        $xpath->registerNamespace('rdf', 'http://www.w3.org/1999/02/22-rdf-syntax-ns#');
+        $xpath->registerNamespace('pdfaExtension', 'http://www.aiim.org/pdfa/ns/extension/');
+        $xpath->registerNamespace('pdfaSchema', 'http://www.aiim.org/pdfa/ns/schema#');
+        $xpath->registerNamespace('pdfaProperty', 'http://www.aiim.org/pdfa/ns/property#');
+
+        return $xpath;
     }
 }

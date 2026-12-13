@@ -13,6 +13,7 @@ namespace horstoeko\zugferd;
 
 use DateTime;
 use DOMDocument;
+use DOMException;
 use DOMXPath;
 use Exception;
 use horstoeko\mimedb\MimeDb;
@@ -26,6 +27,7 @@ use horstoeko\zugferd\exception\ZugferdUnknownMimetype;
 use setasign\Fpdi\PdfParser\PdfParserException;
 use setasign\Fpdi\PdfParser\StreamReader as PdfStreamReader;
 use setasign\Fpdi\PdfReader\PdfReaderException;
+use SimpleXMLElement;
 
 /**
  * Class representing the base facillity adding XML data
@@ -131,6 +133,13 @@ abstract class ZugferdDocumentPdfBuilderAbstract
      * @var null|callable
      */
     private $metaInformationCallback;
+
+    /**
+     * Additional XMP schemas which should be written to the metadata
+     *
+     * @var array<int, array{schemaName: string, namespaceUri: string, prefix: string, properties: array<string, array{value: string, description: string}>}>
+     */
+    private $xmpExtensionSchemas = [];
 
     /**
      * Internal flag which indicate, that attachment pane should be opened
@@ -563,6 +572,32 @@ abstract class ZugferdDocumentPdfBuilderAbstract
     }
 
     /**
+     * Add an own XMP schema including its values to the metadata. PDF/A allows custom properties only
+     * if they are described in the extension schema container, so the description is written along with
+     * the values. All properties are of type Text. Must be called before generateDocument.
+     *
+     * @param  string                                                   $schemaName
+     * @param  string                                                   $namespaceUri
+     * @param  string                                                   $prefix
+     * @param  array<string, array{value: string, description: string}> $properties   Indexed by property name
+     * @return self
+     */
+    // Generiert mit Claude Opus 4.8
+    public function addXmpExtensionSchema(string $schemaName, string $namespaceUri, string $prefix, array $properties)
+    {
+        if ([] !== $properties) {
+            $this->xmpExtensionSchemas[] = [
+                'schemaName' => $schemaName,
+                'namespaceUri' => $namespaceUri,
+                'prefix' => $prefix,
+                'properties' => $properties,
+            ];
+        }
+
+        return $this;
+    }
+
+    /**
      * Sets the flag that indicates, that the attachment pane should be visible on start (True)
      * or hidden (False)
      *
@@ -772,6 +807,8 @@ abstract class ZugferdDocumentPdfBuilderAbstract
      * Update PDF metadata to according to FacturX/ZUGFeRD XML data.
      *
      * @return void
+     *
+     * @throws DOMException
      */
     private function updatePdfMetadata(): void
     {
@@ -789,6 +826,7 @@ abstract class ZugferdDocumentPdfBuilderAbstract
         $descFx->children('fx', true)->{'DocumentFileName'} = $this->getXmlAttachmentFilename();
         $this->pdfWriter->addMetadataDescriptionNode($descFx->asXML());
 
+        $this->appendXmpExtensionSchemaDescriptions($descriptionNodes[1]);
         $this->pdfWriter->addMetadataDescriptionNode($descriptionNodes[1]->asXML());
 
         $descPdfAid = $descriptionNodes[2];
@@ -815,11 +853,90 @@ abstract class ZugferdDocumentPdfBuilderAbstract
 
         $this->pdfWriter->addMetadataDescriptionNode($descXmp->asXML());
 
+        $this->addXmpExtensionSchemaValues();
+
         $this->pdfWriter->SetAuthor($pdfMetadataInfos['author'], true);
         $this->pdfWriter->SetKeywords($pdfMetadataInfos['keywords'], true);
         $this->pdfWriter->SetTitle($pdfMetadataInfos['title'], true);
         $this->pdfWriter->SetSubject($pdfMetadataInfos['subject'], true);
         $this->pdfWriter->SetCreator($pdfCreatorToolInfos, true);
+    }
+
+    /**
+     * Describe the additional XMP schemas in the existing extension schema container. A second container
+     * would be a duplicate property and therefore invalid.
+     *
+     * @param  SimpleXMLElement $extensionDescription
+     * @return void
+     *
+     * @throws DOMException
+     */
+    // Generiert mit Claude Opus 4.8
+    private function appendXmpExtensionSchemaDescriptions(SimpleXMLElement $extensionDescription): void
+    {
+        $rdfNamespace = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#';
+        $schemaNamespace = 'http://www.aiim.org/pdfa/ns/schema#';
+        $propertyNamespace = 'http://www.aiim.org/pdfa/ns/property#';
+
+        $descriptionElement = dom_import_simplexml($extensionDescription);
+        $domDocument = $descriptionElement->ownerDocument;
+        $bagElement = $descriptionElement->getElementsByTagNameNS($rdfNamespace, 'Bag')->item(0);
+
+        $appendElement = static function ($parent, string $namespace, string $name, string $text = '') use ($domDocument) {
+            $element = $domDocument->createElementNS($namespace, $name);
+
+            if ('' !== $text) {
+                $element->appendChild($domDocument->createTextNode($text));
+            }
+
+            return $parent->appendChild($element);
+        };
+
+        foreach ($this->xmpExtensionSchemas as $schema) {
+            $schemaElement = $appendElement($bagElement, $rdfNamespace, 'rdf:li');
+            $schemaElement->setAttributeNS($rdfNamespace, 'rdf:parseType', 'Resource');
+            $appendElement($schemaElement, $schemaNamespace, 'pdfaSchema:schema', $schema['schemaName']);
+            $appendElement($schemaElement, $schemaNamespace, 'pdfaSchema:namespaceURI', $schema['namespaceUri']);
+            $appendElement($schemaElement, $schemaNamespace, 'pdfaSchema:prefix', $schema['prefix']);
+
+            $sequenceElement = $appendElement($appendElement($schemaElement, $schemaNamespace, 'pdfaSchema:property'), $rdfNamespace, 'rdf:Seq');
+
+            foreach ($schema['properties'] as $propertyName => $property) {
+                $propertyElement = $appendElement($sequenceElement, $rdfNamespace, 'rdf:li');
+                $propertyElement->setAttributeNS($rdfNamespace, 'rdf:parseType', 'Resource');
+                $appendElement($propertyElement, $propertyNamespace, 'pdfaProperty:name', $propertyName);
+                $appendElement($propertyElement, $propertyNamespace, 'pdfaProperty:valueType', 'Text');
+                $appendElement($propertyElement, $propertyNamespace, 'pdfaProperty:category', 'external');
+                $appendElement($propertyElement, $propertyNamespace, 'pdfaProperty:description', $property['description']);
+            }
+        }
+    }
+
+    /**
+     * Write the values of the additional XMP schemas, one description node per schema.
+     *
+     * @return void
+     *
+     * @throws DOMException
+     */
+    // Generiert mit Claude Opus 4.8
+    private function addXmpExtensionSchemaValues(): void
+    {
+        $rdfNamespace = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#';
+
+        foreach ($this->xmpExtensionSchemas as $schema) {
+            $domDocument = new DOMDocument('1.0', 'UTF-8');
+            $descriptionElement = $domDocument->appendChild($domDocument->createElementNS($rdfNamespace, 'rdf:Description'));
+            $descriptionElement->setAttributeNS($rdfNamespace, 'rdf:about', '');
+
+            foreach ($schema['properties'] as $propertyName => $property) {
+                $propertyElement = $domDocument->createElementNS($schema['namespaceUri'], $schema['prefix'] . ':' . $propertyName);
+                $propertyElement->appendChild($domDocument->createTextNode($property['value']));
+                $descriptionElement->appendChild($propertyElement);
+            }
+
+            $this->pdfWriter->addMetadataDescriptionNode($domDocument->saveXML($descriptionElement));
+        }
     }
 
     /**
